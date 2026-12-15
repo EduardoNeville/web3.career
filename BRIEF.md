@@ -1,218 +1,67 @@
-# Web3 Career (`web3.career`) — reverse-engineering brief
+# web3.career — hosted server brief
 
-Generated 2026-12-14 from `~/projects/openoid/data/catalog.json` and
-`data/harvest/details.jsonl`. Everything below was measured from this host; re-verify before trusting it.
+Brief v1, 2026-12-15. Hosted service `web3-career` on phalanx, registered at `https://gateway.openoid.eduardoneville.com` as provider `web3.career`. Keyless.
 
-## What the paid listing sells
+## Identity
+- provider id: `web3.career`
+- directory: `~/projects/openoid-servers/web3.career`
+- display name: Web3 Career
+- replaces: the paid `web3.career` catalog listing (9 endpoints, $0.01/call, x402)
+- category: `data`
 
-Web3 and crypto job listings with salary data, remote filters and company intelligence.
+## Agent metadata
+- keywords: web3 jobs, crypto jobs, blockchain jobs, remote jobs, job listings, web3 salaries, crypto salary, web3 companies, solidity jobs, job search, hiring, web3 career, salary data, job detail
+- aliases: web3career, crypto careers, blockchain jobs, web3 job board, web3 career
+- not_for: no full-site search over job descriptions (it filters one page by title/company/location/tags), no saved searches, alerts or accounts, no salary time series or company headcount history, no intelligence-report archive, not general non-Web3 jobs (use `idealist` for nonprofit roles)
 
-- catalog: **9 endpoints**, `access: x402`, billed x402 on eip155:8453, eip155:143
-- price range: 0.01 – 0.01 USD per call
-- the marketplace documents it at `https://parse.bot/marketplace/web3-career-api` — a generated scraper page, not an API
+## Endpoints
+9 endpoints, canonical ids `web3_career--<operation>` (for example `web3_career--get_job_listings`; the gateway slug replaces `.` with `_`). The raw repo ids (`web3.career--~<operation>`) are aliases accepted by the gateway; this server's own `/v1/run` takes the repo id. Table generated from `handler.mjs` (descriptions truncated to one line):
 
-## The origin
-
-- base URLs: `https://web3.career`
-- wall: none — public HTML
-
-| url | measured 2026-12-14 | note |
+| canonical id | name | one-line |
 |---|---|---|
-| `https://web3.career/remote-jobs` | 200 text/html 185649B | job cards in the HTML |
-| `https://web3.career/robots.txt` | 200 text/plain cloudflare | one disallow: /metrics* |
+| `web3_career--get_company_jobs` | List jobs at a company | Returns the open jobs of one Web3 company, paginated |
+| `web3_career--get_intelligence_report` | Get market intelligence report | Fetch the Web3 Career Intelligence Report content and statistics |
+| `web3_career--get_job_detail` | Get job detail | Fetch full details for a single web3.career job listing by URL: title, company, full description text, salary range, application link… |
+| `web3_career--get_job_listings` | List job postings | Fetch general job listings from the homepage with pagination |
+| `web3_career--get_jobs_by_tag` | List jobs by tag | Fetch job listings filtered by a skill or category tag |
+| `web3_career--get_remote_jobs` | List remote jobs | Fetch remote-only job listings with pagination |
+| `web3_career--get_web3_companies` | List Web3 companies | Returns the Web3 companies hiring on web3.career with rank, industry, open job count, average yearly salary and last posting age |
+| `web3_career--get_web3_salaries` | Get Web3 salaries | Fetch average salaries for various Web3 roles |
+| `web3_career--search_jobs` | Search jobs | Search for jobs using a keyword query |
 
-## What the workspace already verified
+## Runtime contract
+- `PORT` env (server defaults to 8080; the container sets it explicitly), `HOST` env (defaults to `0.0.0.0`)
+- `GET /health` → `{"ok":true,"provider":"web3.career","endpoints":9}`
+- `GET /openapi.json` → OpenAPI 3.1 with `POST /v1/run`, the per-endpoint `/v1/run/<id>` routes and schemas in `components.schemas`
+- `POST /v1/run` `{"endpoint":"<id>","input":{…}}` → `{"ok":true,"endpoint","data"}` or `{"ok":false,"error":{"code","message"}}`; `POST /v1/run/<id>` accepts the input object as the whole body; body limit 1 MB
+- no server-side schema pass: each handler validates its own input and throws `ToolError`; status map: 400 `invalid_input`, 404 `unknown_endpoint`/`not_found`, 429 `rate_limited`, 502 `upstream_error`/`upstream_forbidden`/`fetch_failure`/`timeout`, 500 `internal_error`
+- one upstream request per handler call, 20 s timeout, 3 MB response cap
+- in-process page cache: 5-minute TTL, LRU-bounded to 64 entries; no queue or retry beyond the origin's own 429
 
-- verdict: **keyless** — Web3/crypto job listings
+## Upstream
+- origin host: `https://web3.career` (public HTML pages only; every fetch is pinned to this host, so callers cannot turn the handlers into an SSRF proxy)
+- User-Agent: `OpenoidWeb3Career/0.1 (+https://openoid.eduardoneville.com)`
+- robots.txt: `User-agent: *` with a single `Disallow: /metrics*`; no handler touches `/metrics`, every path used is allowed
+- no CAPTCHA, browser impersonation, proxy rotation or session forgery
+- quirks: table attributes appear both quoted and bare; job rows carry at most three tag anchors; the origin ignores `?search=`; `/web3-companies` has no working pagination (`page=2` repeats page 1); the intelligence report is a single static 2025 page
+- no SLA; the origin is served through Cloudflare and its 429 surfaces as `rate_limited`
 
-- `keyless` Arbeitnow Job Board API — https://www.arbeitnow.com/api/job-board-api (200, 2415106B) Includes crypto/blockchain tags; filter client-side. No dedicated Web3 keyless JSON API found for web3.career.
-- `keyless` Remotive API — https://remotive.com/api/remote-jobs?limit=2 (200, 242258B) Tag filter supports 'blockchain', 'crypto', 'web3' via client-side filtering.
-- `keyless` Himalayas Jobs API — https://himalayas.app/jobs/api?limit=2 (200, 13186B) Supports tag filtering; includes web3/crypto categories.
+## Secrets
+None. Keyless.
 
-## The specification you must reproduce
+## Hosting
+- compose service `web3-career` in `~/projects/openoid-gateway/deploy/docker-compose.yml` (DNS label: a dot is not allowed in a service name), internal port 8080, healthcheck `/health`
+- image `ghcr.io/eduardoneville/openoid-servers:${OPENOID_GW_TAG:-latest}` (one image for all 14 servers, `deploy/Dockerfile.servers`); limits 192 MB / 0.5 CPU; `restart: unless-stopped`
+- gateway route `https://gateway.openoid.eduardoneville.com` provider `web3.career`; registry entry generated from `handler.mjs` by `node scripts/build-registry.mjs` in `~/projects/openoid-gateway`
+- deploy: push `openoid-gateway` `main` (CI rebuilds both images and runs `docker compose up -d --wait`); recreate the backend after a submodule bump
 
-### `web3.career--~get_company_jobs`
-- **List jobs at a company** — `GET /get_company_jobs`
-- price: $0.0100 (fixed), category `data`, tags `jobs` `lead-generation` `web3-career`
-- Fetch all job listings for a specific company by its URL slug. Returns paginated job listings posted by the company. The slug is derived from the company URL returned by get_web3_companies (e.g., 'binance' from /web3-companies/binance).
-- input spec (ODP, verbatim):
-```json
-{
- "queryParams": {
-  "additionalProperties": false,
-  "type": "object",
-  "properties": {
-   "company_slug": {
-    "description": "The URL slug of the company (e.g., binance, crypto-com, coinbase). Available from get_web3_companies results.",
-    "type": "string"
-   },
-   "page": {
-    "description": "Page number for pagination.",
-    "type": "integer"
-   }
-  },
-  "required": [
-   "company_slug"
-  ]
- }
-}
-```
-### `web3.career--~get_intelligence_report`
-- **Get market intelligence report** — `GET /get_intelligence_report`
-- price: $0.0100 (fixed), category `data`, tags `jobs` `lead-generation` `web3-career`
-- Fetch the Web3 Career Intelligence Report content and statistics. Returns the report title, full text content, key statistical findings, and a link to the embedded Google Slides presentation. This is a single static report page.
-- input spec (ODP, verbatim):
-```json
-{
- "queryParams": {
-  "additionalProperties": true,
-  "type": "object",
-  "properties": {}
- }
-}
-```
-### `web3.career--~get_job_detail`
-- **Get job detail** — `GET /get_job_detail`
-- price: $0.0100 (fixed), category `data`, tags `jobs` `lead-generation` `web3-career`
-- Fetch full details for a single job listing by URL. Returns the job title, company name, full description text, salary range, and application link. The URL is obtained from job listing endpoints.
-- input spec (ODP, verbatim):
-```json
-{
- "queryParams": {
-  "additionalProperties": false,
-  "type": "object",
-  "properties": {
-   "url": {
-    "description": "The full URL of the job listing on web3.career (e.g., https://web3.career/senior-fullstack-engineer-backend-focus-rugsdotfun/150325).",
-    "type": "string"
-   }
-  },
-  "required": [
-   "url"
-  ]
- }
-}
-```
-### `web3.career--~get_job_listings`
-- **List job postings** — `GET /get_job_listings`
-- price: $0.0100 (fixed), category `data`, tags `jobs` `lead-generation` `web3-career`
-- Fetch general job listings from the homepage with pagination. Returns Web3 job postings including title, company, location, salary, tags, and posting date. Results are ordered by recency.
-- input spec (ODP, verbatim):
-```json
-{
- "queryParams": {
-  "additionalProperties": false,
-  "type": "object",
-  "properties": {
-   "page": {
-    "description": "Page number for pagination.",
-    "type": "integer"
-   }
-  }
- }
-}
-```
-### `web3.career--~get_jobs_by_tag`
-- **List jobs by tag** — `GET /get_jobs_by_tag`
-- price: $0.0100 (fixed), category `data`, tags `jobs` `lead-generation` `web3-career`
-- Fetch job listings filtered by a skill or category tag. Returns paginated results for the given tag. Each tag corresponds to a URL path segment on web3.career (e.g., 'backend' maps to /backend-jobs).
-- input spec (ODP, verbatim):
-```json
-{
- "queryParams": {
-  "additionalProperties": false,
-  "type": "object",
-  "properties": {
-   "page": {
-    "description": "Page number for pagination.",
-    "type": "integer"
-   },
-   "tag": {
-    "description": "The skill or category tag to filter jobs by.",
-    "type": "string"
-   }
-  },
-  "required": [
-   "tag"
-  ]
- }
-}
-```
-### `web3.career--~get_remote_jobs`
-- **List remote jobs** — `GET /get_remote_jobs`
-- price: $0.0100 (fixed), category `data`, tags `jobs` `lead-generation` `web3-career`
-- Fetch remote-only job listings with pagination. Filters to positions explicitly tagged as remote work opportunities.
-- input spec (ODP, verbatim):
-```json
-{
- "queryParams": {
-  "additionalProperties": false,
-  "type": "object",
-  "properties": {
-   "page": {
-    "description": "Page number for pagination.",
-    "type": "integer"
-   }
-  }
- }
-}
-```
-### `web3.career--~get_web3_companies`
-- **List Web3 companies** — `GET /get_web3_companies`
-- price: $0.0100 (fixed), category `data`, tags `jobs` `lead-generation` `web3-career`
-- Fetch a paginated list of Web3 companies hiring on the platform. Each company includes its name and profile page URL. The company slug from the URL can be used with get_company_jobs.
-- input spec (ODP, verbatim):
-```json
-{
- "queryParams": {
-  "additionalProperties": false,
-  "type": "object",
-  "properties": {
-   "page": {
-    "description": "Page number for pagination.",
-    "type": "integer"
-   }
-  }
- }
-}
-```
-### `web3.career--~get_web3_salaries`
-- **Get Web3 salaries** — `GET /get_web3_salaries`
-- price: $0.0100 (fixed), category `data`, tags `jobs` `lead-generation` `web3-career`
-- Fetch average salaries for various Web3 roles. Returns a list of roles with their average salary and a link to the role's detail page.
-- input spec (ODP, verbatim):
-```json
-{
- "queryParams": {
-  "additionalProperties": true,
-  "type": "object",
-  "properties": {}
- }
-}
-```
-### `web3.career--~search_jobs`
-- **Search jobs** — `GET /search_jobs`
-- price: $0.0100 (fixed), category `data`, tags `jobs` `lead-generation` `web3-career`
-- Search for jobs using a keyword query. Returns paginated job listings matching the search term. The search matches against job titles, descriptions, and companies. Results may include broadly related listings.
-- input spec (ODP, verbatim):
-```json
-{
- "queryParams": {
-  "additionalProperties": false,
-  "type": "object",
-  "properties": {
-   "query": {
-    "description": "The search keyword (e.g., Solidity, London, Bitcoin, frontend, Rust).",
-    "type": "string"
-   },
-   "page": {
-    "description": "Page number for pagination.",
-    "type": "integer"
-   }
-  },
-  "required": [
-   "query"
-  ]
- }
-}
-```
+## Verification
+- `node test/smoke.mjs` → live origin plus an ephemeral local HTTP check, prints `2704 ok` (~20 s)
+- contract check (after `PORT=8080 node server.mjs`):
+  - `curl -s localhost:8080/health` → `{"ok":true,"provider":"web3.career","endpoints":9}`
+  - `curl -s localhost:8080/openapi.json` → OpenAPI document naming all 9 ids
+  - `curl -s -X POST localhost:8080/v1/run -H 'content-type: application/json' -d '{"endpoint":"web3.career--~get_job_listings","input":{"page":1}}'` → `{"ok":true,...}`
+- both pass before the gateway registers it
+
+## Pointers
+`UPSTREAM.md` (reverse-engineering brief, input specs), `README.md` (run it, measured gaps vs paid), `AGENTS.md` (rules for editing this repo).
