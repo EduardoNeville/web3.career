@@ -54,7 +54,10 @@ User-Agent — details in `BRIEF.md`.
   `count: 0`, `jobs: []` — check `count`.
 - **Job rows carry what the table shows.** Upstream renders at most three tag
   anchors per row plus a `+N` badge whose hidden tags are not in the HTML, so tags
-  can be a subset; estimated salaries keep only the numeric range.
+  can be a subset; estimated salaries keep only the numeric range. Rows served by
+  `get_remote_jobs` are always flagged remote because `/remote-jobs` is
+  remote-filtered upstream, even when the row's remote tag is hidden in the `+N`
+  badge.
 - **HTML scraping can break.** These handlers parse live markup; a site redesign or
   an A/B template turns rows `null` or empty, never corrupted data. Re-run
   `npm test` to find out.
