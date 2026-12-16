@@ -10,7 +10,9 @@ Human quickstart: `README.md`.
 ```sh
 node --check handler.mjs
 node --check server.mjs
-node test/smoke.mjs       # live network + ephemeral local server, exits 0, prints "2704 ok"
+node test/remote.mjs      # offline parser check
+node test/contract.mjs    # offline HTTP/OpenAPI contract checks
+node test/smoke.mjs       # live network + ephemeral local server, exits 0, prints an N ok count
 ```
 
 Contract check: start the server (`PORT=8080 node server.mjs`) and hit
@@ -48,6 +50,7 @@ Contract check: start the server (`PORT=8080 node server.mjs`) and hit
 
 ## Done means
 
-`node --check handler.mjs` and `node --check server.mjs` pass, `node test/smoke.mjs`
-exits 0, `/health` + `/openapi.json` + one `/v1/run` check pass, and the commit is
-clean on `master`.
+`node --check handler.mjs` and `node --check server.mjs` pass, `node test/remote.mjs`,
+`node test/contract.mjs` and `node test/smoke.mjs` (prints an N ok count) exit 0,
+`/health` + `/openapi.json` + one `/v1/run` check pass, and the commit is clean on
+`master`.
