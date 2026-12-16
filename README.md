@@ -29,8 +29,11 @@ Responses are `{ ok: true, endpoint, data }`; failures are
 404, `rate_limited` → 429, `upstream_*`/`fetch_failure` → 502, anything unexpected
 → 500 `internal_error`. Request bodies are capped at 1 MB and must be JSON.
 `robots.txt` allows every path used here (`/metrics*` is disallowed and untouched);
-one request per call, 5-minute page cache, descriptive `OpenoidWeb3Career/0.1`
-User-Agent — details in `BRIEF.md`.
+one upstream request per cache miss, 5-minute LRU 64 page cache with single-flight
+for concurrent identical URLs, IP-pinned allowlisted fetch with per-hop DNS
+validation and redirect re-validation (max 5), streaming 3 MB response cap and one
+total 20 s timeout budget, descriptive `OpenoidWeb3Career/0.1` User-Agent —
+details in `BRIEF.md`.
 
 ## Missing versus the paid version
 

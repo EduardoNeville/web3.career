@@ -35,11 +35,13 @@ Brief v1, 2026-12-15. Hosted service `web3-career` on phalanx, registered at `ht
 - `GET /openapi.json` → OpenAPI 3.1 with `POST /v1/run`, the per-endpoint `/v1/run/<id>` routes and schemas in `components.schemas`
 - `POST /v1/run` `{"endpoint":"<id>","input":{…}}` → `{"ok":true,"endpoint","data"}` or `{"ok":false,"error":{"code","message"}}`; `POST /v1/run/<id>` accepts the input object as the whole body; body limit 1 MB
 - no server-side schema pass: each handler validates its own input and throws `ToolError`; status map: 400 `invalid_input`, 404 `unknown_endpoint`/`not_found`, 429 `rate_limited`, 502 `upstream_error`/`upstream_forbidden`/`fetch_failure`/`timeout`, 500 `internal_error`
-- one upstream request per handler call, 20 s timeout, 3 MB response cap
-- in-process page cache: 5-minute TTL, LRU-bounded to 64 entries; no queue or retry beyond the origin's own 429
+- one upstream request per cache miss: allowlisted host only, DNS resolved once per hop and pinned to a validated public IP (private/loopback/link-local/CGNAT/metadata/multicast/reserved IPv4, IPv6 and IPv4-mapped addresses rejected as `upstream_forbidden`; Host header and TLS servername keep the original hostname); every redirect hop is re-resolved and re-validated before connecting (max 5 redirects, then `upstream_error`); gzip/deflate/br responses are decoded with a streaming 3 MB cap; one total 20 s timeout budget spans all redirect hops and the body read
+- in-process page cache: 5-minute TTL, true LRU bounded to 64 entries, single-flight for concurrent identical URLs; lookup happens after URL validation and before DNS, and only successful docs are cached; no queue or retry beyond the origin's own 429
 
 ## Upstream
 - origin host: `https://web3.career` (public HTML pages only; every fetch is pinned to this host, so callers cannot turn the handlers into an SSRF proxy)
+- fetch guard: DNS is resolved once per hop, every resolved address is checked against private/loopback/link-local/CGNAT/metadata/multicast/reserved ranges (IPv4, IPv6, and IPv4-mapped IPv6 in dotted or hex form), and the connection uses a custom lookup that returns only that pinned address while Host and TLS servername stay the original hostname; redirects leaving `web3.career`/`www.web3.career` or resolving to a private address are rejected as `upstream_forbidden` before the next request, and a 6th redirect is `upstream_error`
+- response limits: `accept-encoding: gzip, deflate, br`, body decoded while streaming and capped at 3 MB decompressed, and one total 20 s deadline across all redirect hops plus body read (never reset per hop)
 - User-Agent: `OpenoidWeb3Career/0.1 (+https://openoid.eduardoneville.com)`
 - robots.txt: `User-agent: *` with a single `Disallow: /metrics*`; no handler touches `/metrics`, every path used is allowed
 - no CAPTCHA, browser impersonation, proxy rotation or session forgery
