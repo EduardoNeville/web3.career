@@ -23,7 +23,7 @@ export default {
   run: async (input = {}) => {
     const page = pageOf(input.page);
     const html = await web3Html(`/remote-jobs?page=${page}`);
-    const jobs = parseJobRows(html);
+    const jobs = parseJobRows(html, { forceRemote: true });
     return { page, count: jobs.length, has_more: hasNextPage(html, page), jobs };
   },
 };

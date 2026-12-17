@@ -45,7 +45,8 @@ const isoOf = (raw) => {
 };
 
 // One TR per job row; sponsor banners and the header row carry no data-jobid.
-export function parseJobRows(html) {
+// forceRemote marks every row remote for routes that are filtered upstream.
+export function parseJobRows(html, { forceRemote = false } = {}) {
   const rows = String(html).match(/<tr[\s\S]*?<\/tr>/gi) || [];
   const jobs = [];
   const seen = new Set();
@@ -69,7 +70,7 @@ export function parseJobRows(html) {
       title,
       company,
       location,
-      remote: /^remote\b/i.test(location) || tags.includes('remote'),
+      remote: forceRemote || /^remote\b/i.test(location) || tags.includes('remote'),
       salary: parseMoney(cellText(row, 'cell-salary')),
       tags,
       posted_at: time ? isoOf(time[2] ?? time[3] ?? time[4]) : null,
