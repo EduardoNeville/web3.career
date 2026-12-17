@@ -17,8 +17,8 @@ Node 22, no dependencies, nothing to install.
 ```sh
 npm start         # node server.mjs — listens on $PORT or 8080
 npm test          # node test/smoke.mjs — live calls, prints an N ok count
-npm run test:remote   # node test/remote.mjs — offline parser check
-npm run test:contract # node test/contract.mjs — offline HTTP/OpenAPI contract checks
+npm run test:remote # node test/remote.mjs — offline parser check
+node test/contract.mjs # offline HTTP/OpenAPI contract checks
 ```
 
 ```sh
