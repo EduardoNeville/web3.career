@@ -58,7 +58,8 @@ None. Keyless.
 - deploy: push `openoid-gateway` `main` (CI rebuilds both images and runs `docker compose up -d --wait`); recreate the backend after a submodule bump
 
 ## Verification
-- `node test/smoke.mjs` → live origin plus an ephemeral local HTTP check, prints `2704 ok` (~20 s)
+- `node test/smoke.mjs` → live origin plus an ephemeral local HTTP check, prints an `N ok` count (~20 s)
+- offline checks: `node test/remote.mjs` (parser) and `node test/contract.mjs` (HTTP/OpenAPI contract, no network)
 - contract check (after `PORT=8080 node server.mjs`):
   - `curl -s localhost:8080/health` → `{"ok":true,"provider":"web3.career","endpoints":9}`
   - `curl -s localhost:8080/openapi.json` → OpenAPI document naming all 9 ids
