@@ -15,8 +15,10 @@ typed JSON. Nothing is invented: a field the page does not publish is `null` (or
 Node 22, no dependencies, nothing to install.
 
 ```sh
-npm start        # node server.mjs — listens on $PORT or 8080
-npm test         # node test/smoke.mjs — live calls, prints "2704 ok"
+npm start         # node server.mjs — listens on $PORT or 8080
+npm test          # node test/smoke.mjs — live calls, prints an N ok count
+npm run test:remote # node test/remote.mjs — offline parser check
+node test/contract.mjs # offline HTTP/OpenAPI contract checks
 ```
 
 ```sh
@@ -25,9 +27,10 @@ curl -s localhost:8080/v1/run -H 'content-type: application/json' \
 ```
 
 Responses are `{ ok: true, endpoint, data }`; failures are
-`{ ok: false, error: { code, message } }` with `invalid_input` → 400, `not_found` →
-404, `rate_limited` → 429, `upstream_*`/`fetch_failure` → 502, anything unexpected
-→ 500 `internal_error`. Request bodies are capped at 1 MB and must be JSON.
+`{ ok: false, error: { code, message } }` with `invalid_input` → 400 (413 when the
+body exceeds 1 MB), `unknown_endpoint`/`not_found` → 404, `rate_limited` → 429,
+`upstream_error`/`upstream_forbidden`/`fetch_failure`/`timeout` → 502, anything
+unexpected → 500 `internal_error`. Request bodies are capped at 1 MB and must be JSON.
 `robots.txt` allows every path used here (`/metrics*` is disallowed and untouched);
 one request per call, 5-minute page cache, descriptive `OpenoidWeb3Career/0.1`
 User-Agent — details in `BRIEF.md`.

@@ -10,7 +10,15 @@ const MAX_BODY = 1_000_000;
 
 const errorBody = (code, message) => ({ ok: false, error: { code, message } });
 
-const STATUS = { invalid_input: 400, not_found: 404, rate_limited: 429, fetch_failure: 502, timeout: 502 };
+const STATUS = {
+  invalid_input: 400,
+  not_found: 404,
+  rate_limited: 429,
+  fetch_failure: 502,
+  timeout: 502,
+  upstream_error: 502,
+  upstream_forbidden: 502,
+};
 const statusFor = (code) => STATUS[code] ?? (String(code).startsWith('upstream_') ? 502 : 500);
 
 // fetchDoc quotes 200 characters of the upstream body on a non-2xx, so only the
@@ -113,6 +121,7 @@ function openapi() {
             200: RESULT_RESPONSE('{ ok: true, endpoint, data }'),
             400: ERROR_RESPONSE('invalid JSON body, missing endpoint or invalid input'),
             404: ERROR_RESPONSE('unknown endpoint'),
+            413: ERROR_RESPONSE('request body exceeds 1 MB'),
             429: ERROR_RESPONSE('the origin is rate limiting this host'),
             500: ERROR_RESPONSE('unexpected failure'),
             502: ERROR_RESPONSE('web3.career is unreachable or returned an unusable page'),
@@ -130,6 +139,7 @@ function openapi() {
               description: row.description,
               tags: [row.category],
               requestBody: {
+                required: true,
                 content: {
                   'application/json': {
                     schema: { $ref: `#/components/schemas/${schemaKey(row.id)}` },
@@ -139,6 +149,7 @@ function openapi() {
               responses: {
                 200: RESULT_RESPONSE(`{ ok: true, endpoint: "${row.id}", data }`),
                 400: ERROR_RESPONSE('invalid JSON body or invalid input'),
+                413: ERROR_RESPONSE('request body exceeds 1 MB'),
                 429: ERROR_RESPONSE('the origin is rate limiting this host'),
                 500: ERROR_RESPONSE('unexpected failure'),
                 502: ERROR_RESPONSE('web3.career is unreachable or returned an unusable page'),
@@ -280,8 +291,14 @@ async function route(req) {
 
 export function createServer() {
   return createHttpServer(async (req, res) => {
-    const { status, payload } = await route(req);
-    send(res, status, payload);
+    try {
+      const { status, payload } = await route(req);
+      send(res, status, payload);
+    } catch (err) {
+      console.error(`[web3.career] request handler threw ${err?.name ?? 'Error'}: ${err?.message ?? err}`);
+      if (res.headersSent) res.destroy();
+      else send(res, 500, errorBody('internal_error', 'internal error'));
+    }
   });
 }
 
